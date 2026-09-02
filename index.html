@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AiH-statistik 2025 · Andelssamfundet i Hjortshøj</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+:root{
+  --map:#ECEFE4;        /* matrikelkort-papir */
+  --card:#F8F9F2;
+  --ink:#22332C;        /* mørk gran */
+  --ink-soft:#5A6B5F;
+  --line:#CBD3BE;
+  --sign:#1D4E89;       /* emaljeskilt-blå */
+  --sign-deep:#163B68;
+  --s1:#B8956C; --s2:#7CB8D4; --s3:#6BAE4E; --s4:#D4884B; --s5:#2C3E50; /* husstandsstørrelse 1–5 */
+  --disp:'Avenir Next','Avenir','Futura','Century Gothic','Trebuchet MS',system-ui,sans-serif;
+  --body:'Charter','Bitstream Charter','Iowan Old Style','Palatino Linotype',Palatino,Georgia,serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--map);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55}
+.wrap{max-width:1080px;margin:0 auto;padding:0 18px}
+
+/* ---- gadeskiltet ---- */
+header.sign{background:var(--sign);color:#fff;padding:30px 0 26px;border-bottom:6px solid var(--sign-deep)}
+header.sign .plate{border:2px solid rgba(255,255,255,.85);border-radius:8px;padding:20px 22px;box-shadow:inset 0 0 0 5px var(--sign)}
+header.sign h1{font-family:var(--disp);font-weight:600;text-transform:uppercase;letter-spacing:.10em;font-size:clamp(21px,4.6vw,34px);margin:0}
+header.sign .sub{margin:8px 0 0;font-family:var(--disp);font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.82)}
+.skilt{display:inline-block;background:var(--sign);color:#fff;font-family:var(--disp);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.15em;padding:4px 11px;border-radius:4px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
+section{padding:34px 0 6px}
+h2{font-family:var(--disp);font-weight:600;font-size:21px;letter-spacing:.02em;margin:10px 0 4px}
+.lead{color:var(--ink-soft);margin:2px 0 18px;max-width:64ch}
+
+/* ---- nøgletal ---- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:12px;margin-top:-24px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px 12px}
+.kpi b{display:block;font-family:var(--disp);font-weight:600;font-size:30px;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi span{font-family:var(--disp);font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--ink-soft)}
+.streets{margin:14px 0 0;color:var(--ink-soft);font-size:14.5px}
+
+/* ---- bebyggelseskortet (signatur) ---- */
+.legend{display:flex;flex-wrap:wrap;gap:14px;margin:0 0 16px;font-family:var(--disp);font-size:12.5px;color:var(--ink-soft)}
+.legend i{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+.groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.group{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 13px}
+.group h3{margin:0 0 8px;font-family:var(--disp);font-size:13px;font-weight:600;letter-spacing:.04em}
+.group h3 small{color:var(--ink-soft);font-weight:400;letter-spacing:.02em}
+.bricks{display:flex;flex-wrap:wrap;gap:4px}
+.brick{width:15px;height:15px;border-radius:3px;border:none;padding:0;cursor:pointer;opacity:0;animation:pop .35s ease forwards;animation-delay:var(--d)}
+.brick:hover{outline:2px solid var(--sign);outline-offset:1px}
+.brick:focus-visible{outline:2px solid var(--sign);outline-offset:2px}
+#brick-tooltip{position:fixed;background:var(--ink);color:#fff;padding:6px 10px;border-radius:5px;font-size:12px;font-family:var(--disp);letter-spacing:.02em;pointer-events:none;z-index:9999;white-space:nowrap;opacity:0;transition:opacity .15s;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+@keyframes pop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.brick{animation:none;opacity:1}}
+.picked{background:#fff;border:1px solid var(--line);border-left:5px solid var(--sign);border-radius:8px;padding:10px 14px;margin-top:14px;font-size:15px;display:none}
+
+/* ---- diagrammer ---- */
+.charts{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:760px){.charts{grid-template-columns:1fr 1fr}}
+.chartcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 14px 10px}
+.chartcard h3{margin:0 0 8px;font-family:var(--disp);font-size:14px;font-weight:600;letter-spacing:.03em}
+.chartbox{position:relative;height:290px}
+
+/* ---- bogruppekort ---- */
+.bgcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:14px}
+.bgcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.bgcard .top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.bgcard .vej{color:var(--ink-soft);font-size:14px}
+.bgcard dl{margin:6px 0 0;font-size:14.5px}
+.bgcard dl div{display:flex;justify-content:space-between;gap:8px;padding:2.5px 0;border-bottom:1px dashed var(--line)}
+.bgcard dl div:last-child{border-bottom:none}
+.bgcard dt{color:var(--ink-soft)}
+.bgcard dd{margin:0;font-variant-numeric:tabular-nums;text-align:right}
+.note{margin-top:8px;font-size:13px;color:var(--sign);font-family:var(--disp)}
+
+/* ---- tabel ---- */
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.controls input{flex:1 1 220px;padding:9px 12px;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+.controls input:focus-visible{outline:2px solid var(--sign)}
+.chip{font-family:var(--disp);font-size:12.5px;font-weight:600;letter-spacing:.05em;padding:6px 11px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.chip.on{background:var(--sign);border-color:var(--sign);color:#fff}
+.chip:focus-visible{outline:2px solid var(--sign);outline-offset:2px}
+.btn{font-family:var(--disp);font-size:12.5px;font-weight:600;letter-spacing:.05em;padding:7px 12px;border-radius:8px;border:1px solid var(--sign);background:#fff;color:var(--sign);cursor:pointer}
+.btn:hover{background:var(--sign);color:#fff}
+.meta{color:var(--ink-soft);font-size:14px;margin:4px 0 10px;font-variant-numeric:tabular-nums}
+.tablewrap{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:auto;max-height:520px}
+table{width:100%;border-collapse:collapse;font-size:14.5px;min-width:560px}
+thead th{position:sticky;top:0;background:var(--sign);color:#fff;font-family:var(--disp);font-size:11.5px;text-transform:uppercase;letter-spacing:.1em;text-align:left;padding:9px 12px}
+thead th button{all:unset;cursor:pointer;color:inherit}
+thead th button:focus-visible{outline:2px solid #fff}
+tbody td{padding:8px 12px;border-top:1px solid var(--line);vertical-align:top}
+tbody tr:nth-child(even){background:#fff}
+td.adr{white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;min-width:26px;text-align:center;font-family:var(--disp);font-weight:600;font-size:12.5px;color:#fff;border-radius:99px;padding:2px 8px}
+.empty{padding:22px;text-align:center;color:var(--ink-soft)}
+
+footer{margin-top:40px;padding:22px 0 34px;border-top:1px solid var(--line);color:var(--ink-soft);font-size:13.5px}
+</style>
+</head>
+<body>
+
+<header class="sign">
+  <div class="wrap">
+    <div class="plate">
+      <h1>Andelssamfundet i Hjortshøj</h1>
+      <p class="sub">Beboerstatistik · Navne &amp; Numre · januar 2025</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section id="tal">
+    <div class="kpis" id="kpis"></div>
+    <p class="streets" id="streets"></p>
+  </section>
+
+  <section id="bogrupper">
+    <span class="skilt">Bogrupperne</span>
+    <h2>Otte grupper, tre veje</h2>
+    <div class="bgcards" id="bgcards"></div>
+  </section>
+
+  <section id="diagrammer">
+    <span class="skilt">Diagrammer</span>
+    <h2>Fordelinger</h2>
+    <p class="lead">Tryk på en søjle i det første diagram for at filtrere tabellen til den bogruppe.</p>
+    <div class="charts">
+      <div class="chartcard"><h3>Husstande og beboere pr. bogruppe</h3><div class="chartbox"><canvas id="cBG"></canvas></div></div>
+      <div class="chartcard"><h3>Husstandsstørrelser pr. bogruppe</h3><div class="chartbox"><canvas id="cStak"></canvas></div></div>
+      <div class="chartcard"><h3>Fordeling af husstandsstørrelser</h3><div class="chartbox"><canvas id="cDonut"></canvas></div></div>
+      <div class="chartcard"><h3>De mest almindelige fornavne</h3><div class="chartbox"><canvas id="cNavne"></canvas></div></div>
+    </div>
+  </section>
+
+  <section id="kort">
+    <span class="skilt">Bebyggelseskortet</span>
+    <h2>Én brik pr. husstand</h2>
+    <p class="lead">Alle husstande samlet i deres bogrupper. Farven viser, hvor mange der bor bag døren — tryk på en brik for at slå husstanden op i tabellen.</p>
+    <div class="legend" id="legend"></div>
+    <div class="groups" id="groups"></div>
+    <p class="picked" id="picked"></p>
+  </section>
+
+  <section id="tabel">
+    <span class="skilt">Husstandsregistret</span>
+    <h2>Alle husstande</h2>
+    <div class="controls">
+      <input id="q" type="search" placeholder="Søg navn eller adresse …" aria-label="Søg i husstande">
+      <span id="chips"></span>
+      <button class="btn" id="csv">Hent CSV</button>
+      <button class="btn" id="json">Hent JSON</button>
+    </div>
+    <p class="meta" id="meta"></p>
+    <div class="tablewrap">
+      <table>
+        <thead><tr>
+          <th><button id="sortAdr" title="Sortér efter adresse">Adresse ↕</button></th>
+          <th>BG</th>
+          <th>Beboere</th>
+          <th><button id="sortAntal" title="Sortér efter antal">Antal ↕</button></th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty" id="empty" style="display:none">Ingen husstande matcher søgningen — prøv et andet navn eller husnummer.</div>
+    </div>
+  </section>
+
+</main>
+
+<div id="brick-tooltip"></div>
+
+<footer>
+  <div class="wrap">
+    Kilde: »Navne &amp; Numre«, Andelssamfundet i Hjortshøj, red. Milena Hasdorf, januar 2025.
+    Beboertallet er antal personer, der står opført på listen — husstande, hvor ikke alle (fx børn) er skrevet på, tæller derfor lavere end virkeligheden.
+    Fastnettallet er et skøn ud fra numrenes serier. Opgjort 17. juli 2026.
+  </div>
+</footer>
+
+<script>
+/*DATA-START*/
+const VEJ={1:"Gl. Kirkevej",2:"Hj. Møllevej",3:"Gl. Kirkevej",4:"Hj. Møllevej",5:"Østergårdstoften",6:"Gl. Kirkevej",7:"Gl. Kirkevej",8:"Gl. Kirkevej"};
+const RAW=[
+[1,"36",["Jørgen V. Sjöberg"]],
+[1,"38",["Bodil Dahl Jensen","Henrik Kjærsgaard"]],
+[1,"40",["Dorte Wahlberg","Jan Peter Feil","Siri","Niels","Malte"]],
+[1,"42",["Karin Myatt","Peter Myatt"]],
+[1,"46a",["Anke Stubsgaard","Pierre Lecuelle"]],
+[1,"46b",["Christina Adolph","Brian Adolph"]],
+[1,"48",["Erling Deigaard","Mette Ellegaard","Johan Deigaard"]],
+[1,"50",["Hanne Waarst"]],
+[1,"52",["Ulla Carl","Jonathan Carl"]],
+[1,"54",["Stine Klejs Rahbek","Niels Kristian Hansen","August Skovmand"]],
+[2,"150",["Anne Zachariasen","Mikael Hermansson"]],
+[2,"152",["Susanne Jacobsen"]],
+[2,"154",["Lone Klausen"]],
+[2,"156",["Jørn Heckmann"]],
+[2,"158",["Pernille Terpling","Frank Lehtz"]],
+[2,"160",["Aase Ehlert Holt"]],
+[2,"162",["Søren Egge Rasmussen"]],
+[2,"164",["Ina Marie Graneberg"]],
+[2,"166",["Gerda Ludvigsen"]],
+[2,"168",["Flemming Juul"]],
+[2,"170",["Pernille Grønnegaard"]],
+[2,"172",["Majbrit Laursen"]],
+[2,"174",["Milena Hasdorf","Alexandra Hasdorf"]],
+[2,"176",["Janne Danielsen","Ebbe Dons Pihl"]],
+[2,"178",["Trine Henningsen"]],
+[2,"180",["Simon Jeppesen"]],
+[2,"182",["June Kolbye Nielsen"]],
+[2,"184",["Gaia Nedergaard"]],
+[2,"186",["Kirsten Bak Jakobsen"]],
+[2,"188",["Peter Bibak"]],
+[3,"58",["Niels Bandholm","Christine Bandholm","Søren Ellersgaard Nielsen"]],
+[3,"60",["Kim Schultz"]],
+[3,"62",["Randi Romvig","Jørgen Holm"]],
+[3,"64",["Lotte Bønløkke","Jakob Bønløkke","Andrea"]],
+[3,"66",["Sabina Galatius Krøigaard","Thomas Rask"]],
+[3,"68",["Karsten Thomsen","Hanne Christensen","Rasmus"]],
+[3,"70",["Lis Ellemand","Henrik Juul Nielsen","Svante"]],
+[3,"72",["Gunnar Olesen","Judit Szoleczky"]],
+[3,"74",["Anne Dalsgaard","Rasmus Ejrnæs"]],
+[3,"76",["Bodil L. Budde","Verner Budde"]],
+[3,"78",["Jan Kølbæk","Pia Kølbæk","Mikkel","Anna"]],
+[4,"96",["Michel Jespersen","Pia Cisko"]],
+[4,"98",["Ann-Charlotte Knudsen"]],
+[4,"100",["Katharina Jespersen"]],
+[4,"102",["Birte Marie Mygil","Selma Hansen"]],
+[4,"104",["Lilian Steimle"]],
+[4,"106",["Steen Obel"]],
+[4,"108",["Jytte Tybirk"]],
+[4,"110",["Thomas Niebuhr Højstrøm"]],
+[4,"112",["Benedicte Rodi Hansen"]],
+[4,"114",["Inge Jødal Hansen","Jens Carsten Hansen"]],
+[4,"116",["Grethe Hvam"]],
+[4,"118",["Yen Broby Madsen"]],
+[4,"120",["Elise Markersen"]],
+[4,"122",["Lise Larsen"]],
+[4,"126",["Johan Hede Sørensen","Amalie Winther Hansen"]],
+[4,"128",["Maria Østergaard Sørensen"]],
+[4,"130",["Lis Pedersen"]],
+[4,"132",["Anne Mulvad"]],
+[4,"134",["Bjørn Hjortshøj Andersen"]],
+[4,"136",["Mathias Bruun Øjsen","Karoline Bruun Øjsen"]],
+[4,"138",["Aksel Striim","Katrine Faber","Alvilda"]],
+[4,"140",["Susanne Damsgaard"]],
+[4,"142",["Mette Heide"]],
+[4,"144",["Leif Lüdemann"]],
+[4,"146",["Elisabeth Majland"]],
+[4,"148",["Hanne Fabricius","Halfdan"]],
+[5,"3",["Anne Sophie M. Larsen","Morten Pedersen"]],
+[5,"5",["Trine Sørensen","Rogelio Emiliano Rodriguez"]],
+[5,"7",["Lærke Broge Henriksen","Søren Helbo Skaarup"]],
+[5,"9",["Birthe Moksha"]],
+[5,"11",["Karen Rolskov"]],
+[5,"13",["Jette Meinike"]],
+[5,"15",["Lizette Andersen"]],
+[5,"17",["Ronnie Hill"]],
+[5,"19",["Inger Marie Just"]],
+[5,"23",["Anne Berg","Holger Jensen"]],
+[5,"25",["Tao L. Andersen","Birthe Plovmann"]],
+[5,"27",["Henrik Hermind","Grethe B. Thomsen"]],
+[5,"29",["Lotte D. Christensen","Benjamin Riise","Bjarke","Lærke"]],
+[5,"31",["Alan L. Lush"]],
+[5,"33",["Preben Laursen","Marianne Gissel"]],
+[5,"35",["Morten Jensen","Astrid Løfstedt"]],
+[5,"37",["Amanda Marie Somer Christesen","Sebastian Dinesen Jensen","Ella","Vilfred"]],
+[6,"82",["Julie Hess Rosenquist"]],
+[6,"84",["Karen Wenshøj Horsager"]],
+[6,"86",["Mads Meyer Pedersen"]],
+[6,"88",["Henrik Alfred Feldbæk"]],
+[6,"90",["Marianne Hansen"]],
+[6,"92",["Asger Koller Mønster"]],
+[6,"94",["Rasmus Lindhøj Nielsen"]],
+[6,"96",["Søren Reimann Josiassen"]],
+[6,"98",["Frank Cederhoft Bohnhardt"]],
+[6,"100",["Sebastian Remmer Langberg"]],
+[6,"102",["Nikolaj Vadsholm"]],
+[6,"104",["Mohamed Abdullahi Mohamed"]],
+[6,"106",["Inooraq Tuppiaaraq Tittus Hans Thørring"]],
+[6,"108",["Hanne Spørring"]],
+[6,"110",["Anders Bo Vandenhertz Lyck"]],
+[6,"112",["Peter Nielsen"]],
+[7,"120",["Clea Thastum","Janus Thastum"]],
+[7,"122",["Søren Mosberg","Rikke Mosberg","Oskar","Minna","Buster"]],
+[7,"124",["Jon Lehner","Marie Lottrup"]],
+[7,"126",["Jeanne Debess","Svend Surland"]],
+[7,"128",["Niels Aagaard","Pia Edahl"]],
+[7,"130",["Ronni Laursen","Marie-Louise Laursen"]],
+[7,"132",["Lena Bach Dalgaard"]],
+[7,"134",["Liv Gro Jensen","Gitte Simonsen"]],
+[7,"136",["Sophie Vinther Andersen","Thomas Vinther Andersen","Lærke"]],
+[7,"138",["Lars Nørgård Hansen","Lise Rønne Hansen"]],
+[7,"140",["Claus Steensgaard"]],
+[7,"142",["Preben Stentoft","Pernille Helberg Stentoft"]],
+[8,"144",["Nete Jørgensen","Karoline","Johanne"]],
+[8,"146",["Kasper Storgaard Friis","Ann-Katrine Storgaard Friis"]],
+[8,"148",["Mathias Kaastrup-Olsen","Sofia R.","Vilma R."]],
+[8,"150",["Else Mikél Jensen"]],
+[8,"152",["Malene Kristensen","Peter Grønlund","Storm","Villa My"]],
+[8,"154",["Helle Rask Steiner","Jacob Steiner"]],
+[8,"158",["Jørgen Ole Skovgaard","Tine Krogh","August","Sigurd","Olivia"]],
+[8,"160",["Søren Ravn Jepsen","Rasmus Jepsen"]],
+[8,"162",["Ida Gyde","Axel Thomsen","Monique","Georg"]],
+[8,"164",["Søren Hartmann","Tue Andersen Hartmann","Aviaja Andersen Hartmann"]],
+[8,"166",["Lone Pløger Thoft","Jens Vinge Nygaard","Rasmus","Joakim"]]
+];
+/*DATA-END*/
+
+const FAELLESHUSE={2:"Hj. Møllevej 190",3:"Gl. Kirkevej 56",4:"Hj. Møllevej 124",5:"Østergårdstoften 21",6:"Gl. Kirkevej 86A","78":"Gl. Kirkevej 156 (deles af BG 7 og 8)"};
+
+const H=RAW.map(r=>({bg:r[0],nr:r[1],vej:VEJ[r[0]],adresse:VEJ[r[0]]+" "+r[1],navne:r[2],antal:r[2].length}));
+const BGS=[1,2,3,4,5,6,7,8];
+const SIZECOL={1:'#B8956C',2:'#7CB8D4',3:'#6BAE4E',4:'#D4884B',5:'#2C3E50'};
+const SIGN='#1D4E89';
+
+/* ---------- statistik ---------- */
+const perBG=BGS.map(bg=>{
+  const hs=H.filter(h=>h.bg===bg);
+  const beboere=hs.reduce((s,h)=>s+h.antal,0);
+  const dist={1:0,2:0,3:0,4:0,5:0}; hs.forEach(h=>dist[h.antal]++);
+  const max=hs.reduce((a,b)=>b.antal>a.antal?b:a,hs[0]);
+  return {bg,vej:VEJ[bg],husstande:hs.length,beboere,gns:beboere/hs.length,dist,max};
+});
+const totalHus=H.length;
+const totalBeb=H.reduce((s,h)=>s+h.antal,0);
+const sizeDist={1:0,2:0,3:0,4:0,5:0}; H.forEach(h=>sizeDist[h.antal]++);
+const perVej={}; H.forEach(h=>{(perVej[h.vej]??={husstande:0,beboere:0}); perVej[h.vej].husstande++; perVej[h.vej].beboere+=h.antal;});
+const navnefreq={}; H.forEach(h=>h.navne.forEach(n=>{const f=n.split(' ')[0]; navnefreq[f]=(navnefreq[f]||0)+1;}));
+const topNavne=Object.entries(navnefreq).filter(e=>e[1]>=3).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'da')).slice(0,10);
+
+const fmt=(n,d=0)=>n.toLocaleString('da-DK',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+/* ---------- nøgletal ---------- */
+document.getElementById('kpis').innerHTML=[
+  [fmt(totalHus),'Husstande'],
+  [fmt(totalBeb),'Beboere på listen'],
+  ['8','Bogrupper'],
+  [fmt(totalBeb/totalHus,2),'Personer pr. husstand'],
+  ['6','Fælleshuse']
+].map(k=>`<div class="kpi"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+
+document.getElementById('streets').innerHTML=
+  Object.entries(perVej).map(([v,s])=>`<strong>${v}:</strong> ${s.husstande} husstande / ${s.beboere} beboere`).join(' &nbsp;·&nbsp; ');
+
+/* ---------- bebyggelseskortet ---------- */
+document.getElementById('legend').innerHTML=[1,2,3,4,5].map(s=>
+  `<span><i style="background:${SIZECOL[s]}"></i>${s} ${s===1?'person':'personer'} (${sizeDist[s]} husstande)</span>`).join('');
+
+let delay=0;
+document.getElementById('groups').innerHTML=perBG.map(g=>{
+  const bricks=H.filter(h=>h.bg===g.bg).map(h=>{
+    delay+=12;
+    return `<button class="brick" style="background:${SIZECOL[h.antal]};--d:${delay}ms" title="${h.adresse} · ${h.antal} ${h.antal===1?'person':'personer'}" data-adr="${h.adresse}" aria-label="${h.adresse}, ${h.antal} beboere"></button>`;
+  }).join('');
+  return `<div class="group"><h3>Bogruppe ${g.bg} <small>· ${g.vej} · ${g.husstande} husstande, ${g.beboere} beb.</small></h3><div class="bricks">${bricks}</div></div>`;
+}).join('');
+
+document.getElementById('groups').addEventListener('click',e=>{
+  const b=e.target.closest('.brick'); if(!b)return;
+  const adr=b.dataset.adr, h=H.find(x=>x.adresse===adr);
+  const p=document.getElementById('picked');
+  p.style.display='block';
+  p.innerHTML=`<strong>${h.adresse}</strong> · Bogruppe ${h.bg} · ${h.antal} ${h.antal===1?'person':'personer'}: ${h.navne.join(', ')}`;
+  state.q=adr; state.bg='alle'; document.getElementById('q').value=adr; syncChips(); renderTable();
+  document.getElementById('tabel').scrollIntoView({behavior:'smooth'});
+});
+
+const tooltip=document.getElementById('brick-tooltip');
+document.getElementById('groups').addEventListener('mousemove',e=>{
+  const b=e.target.closest('.brick'); if(!b){tooltip.style.opacity='0';return;}
+  tooltip.textContent=b.dataset.adr;
+  tooltip.style.opacity='1';
+  tooltip.style.left=(e.clientX+8)+'px';
+  tooltip.style.top=(e.clientY+8)+'px';
+});
+
+document.getElementById('groups').addEventListener('mouseleave',()=>{
+  tooltip.style.opacity='0';
+});
+
+/* ---------- diagrammer ---------- */
+Chart.defaults.font.family="'Avenir Next','Avenir','Futura','Century Gothic','Trebuchet MS',system-ui,sans-serif";
+Chart.defaults.font.size=12;
+Chart.defaults.color='#5A6B5F';
+const grid={color:'#DDE3D0'};
+const bgLabels=BGS.map(b=>'BG '+b);
+
+new Chart(document.getElementById('cBG'),{
+  type:'bar',
+  data:{labels:bgLabels,datasets:[
+    {label:'Husstande',data:perBG.map(g=>g.husstande),backgroundColor:SIGN,borderRadius:3},
+    {label:'Beboere',data:perBG.map(g=>g.beboere),backgroundColor:'#729A64',borderRadius:3}
+  ]},
+  options:{maintainAspectRatio:false,scales:{x:{grid:{display:false}},y:{grid,beginAtZero:true}},
+    onClick:(e,els)=>{if(els.length){state.bg=String(els[0].index+1);state.q='';document.getElementById('q').value='';syncChips();renderTable();document.getElementById('tabel').scrollIntoView({behavior:'smooth'});}}}
+});
+
+new Chart(document.getElementById('cStak'),{
+  type:'bar',
+  data:{labels:bgLabels,datasets:[1,2,3,4,5].map(s=>({
+    label:s+(s===1?' person':' personer'),
+    data:perBG.map(g=>g.dist[s]),
+    backgroundColor:SIZECOL[s],borderRadius:2
+  }))},
+  options:{maintainAspectRatio:false,scales:{x:{stacked:true,grid:{display:false}},y:{stacked:true,grid,beginAtZero:true,title:{display:true,text:'Husstande'}}}}
+});
+
+new Chart(document.getElementById('cDonut'),{
+  type:'doughnut',
+  data:{labels:[1,2,3,4,5].map(s=>s+(s===1?' person':' personer')),
+    datasets:[{data:[1,2,3,4,5].map(s=>sizeDist[s]),backgroundColor:[1,2,3,4,5].map(s=>SIZECOL[s]),borderColor:'#F8F9F2',borderWidth:2}]},
+  options:{maintainAspectRatio:false,plugins:{tooltip:{callbacks:{label:c=>` ${c.label}: ${c.parsed} husstande (${fmt(100*c.parsed/totalHus,1)} %)`}}}}
+});
+
+new Chart(document.getElementById('cNavne'),{
+  type:'bar',
+  data:{labels:topNavne.map(t=>t[0]),datasets:[{label:'Antal beboere',data:topNavne.map(t=>t[1]),backgroundColor:SIGN,borderRadius:3}]},
+  options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{grid,beginAtZero:true,ticks:{stepSize:1}},y:{grid:{display:false}}}}
+});
+
+/* ---------- bogruppekort ---------- */
+document.getElementById('bgcards').innerHTML=perBG.map(g=>{
+  const fh=g.bg===7||g.bg===8?FAELLESHUSE['78']:(FAELLESHUSE[g.bg]||'ingen på listen');
+  return `<div class="bgcard">
+    <div class="top"><span class="skilt">BG ${g.bg}</span><span class="vej">${g.vej}</span></div>
+    <dl>
+      <div><dt>Husstande</dt><dd>${g.husstande}</dd></div>
+      <div><dt>Beboere</dt><dd>${g.beboere}</dd></div>
+      <div><dt>Gns. pr. husstand</dt><dd>${fmt(g.gns,1)}</dd></div>
+      <div><dt>Største husstand</dt><dd>nr. ${g.max.nr} (${g.max.antal})</dd></div>
+      <div><dt>Fælleshus</dt><dd style="text-align:right">${fh}</dd></div>
+    </dl>
+    ${g.bg===6?'<p class="note">Bofællesskab med fælles administration — alle boliger er 1-personers.</p>':''}
+  </div>`;
+}).join('');
+
+/* ---------- tabel ---------- */
+const state={bg:'alle',q:'',sort:'adresse',dir:1};
+const chipWrap=document.getElementById('chips');
+chipWrap.innerHTML=['alle',...BGS].map(b=>`<button class="chip" data-bg="${b}">${b==='alle'?'Alle':'BG '+b}</button>`).join(' ');
+function syncChips(){chipWrap.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.dataset.bg===state.bg));}
+chipWrap.addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c)return;state.bg=c.dataset.bg;syncChips();renderTable();});
+document.getElementById('q').addEventListener('input',e=>{state.q=e.target.value;renderTable();});
+document.getElementById('sortAdr').addEventListener('click',()=>{state.dir=state.sort==='adresse'?-state.dir:1;state.sort='adresse';renderTable();});
+document.getElementById('sortAntal').addEventListener('click',()=>{state.dir=state.sort==='antal'?-state.dir:-1;state.sort='antal';renderTable();});
+
+function filtered(){
+  const q=state.q.trim().toLowerCase();
+  return H.filter(h=>(state.bg==='alle'||h.bg===Number(state.bg))&&
+    (!q||h.adresse.toLowerCase().includes(q)||h.navne.some(n=>n.toLowerCase().includes(q))));
+}
+function renderTable(){
+  let rows=filtered();
+  rows.sort((a,b)=>{
+    if(state.sort==='antal'){return state.dir*(a.antal-b.antal)||a.bg-b.bg||parseInt(a.nr)-parseInt(b.nr);}
+    return state.dir*((a.vej+' ').localeCompare(b.vej+' ','da')||parseInt(a.nr)-parseInt(b.nr)||a.nr.localeCompare(b.nr));
+  });
+  const beb=rows.reduce((s,h)=>s+h.antal,0);
+  document.getElementById('meta').textContent=`Viser ${rows.length} husstande · ${beb} beboere`;
+  document.getElementById('rows').innerHTML=rows.map(h=>`<tr>
+    <td class="adr">${h.adresse}</td>
+    <td>${h.bg}</td>
+    <td>${h.navne.join(', ')}</td>
+    <td><span class="pill" style="background:${SIZECOL[h.antal]}">${h.antal}</span></td>
+  </tr>`).join('');
+  document.getElementById('empty').style.display=rows.length?'none':'block';
+}
+syncChips();renderTable();
+
+/* ---------- eksport ---------- */
+function dl(navn,indhold,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([indhold],{type}));
+  a.download=navn;a.click();URL.revokeObjectURL(a.href);
+}
+document.getElementById('csv').addEventListener('click',()=>{
+  const lines=['Bogruppe;Vej;Nr;Antal;Beboere',
+    ...H.map(h=>`${h.bg};${h.vej};${h.nr};${h.antal};"${h.navne.join(', ')}"`)];
+  dl('aih-husstande-2025.csv','\uFEFF'+lines.join('\r\n'),'text/csv;charset=utf-8');
+});
+document.getElementById('json').addEventListener('click',()=>{
+  const data={kilde:'Navne & Numre, Andelssamfundet i Hjortshøj, januar 2025',
+    statistik:{husstande:totalHus,beboere:totalBeb,gnsPrHusstand:+(totalBeb/totalHus).toFixed(2),
+      prBogruppe:perBG.map(g=>({bg:g.bg,vej:g.vej,husstande:g.husstande,beboere:g.beboere,gns:+g.gns.toFixed(2),fordeling:g.dist})),
+      husstandsstoerrelser:sizeDist,prVej:perVej,faelleshuse:FAELLESHUSE,topFornavne:Object.fromEntries(topNavne)},
+    husstande:H};
+  dl('aih-statistik-2025.json',JSON.stringify(data,null,2),'application/json');
+});
+
+
+</script>
+</body>
+</html>
