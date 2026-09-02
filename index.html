@@ -31,6 +31,15 @@ header.sign .sub{margin:8px 0 0;font-family:var(--disp);font-size:13px;letter-sp
 .skilt{display:inline-block;background:var(--sign);color:#fff;font-family:var(--disp);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.15em;padding:4px 11px;border-radius:4px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55)}
 section{padding:34px 0 6px}
 h2{font-family:var(--disp);font-weight:600;font-size:21px;letter-spacing:.02em;margin:10px 0 4px}
+.tabelhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.lock{display:flex;align-items:center;gap:8px}
+.lock input{border:1px solid var(--line);border-radius:6px;padding:7px 10px;font-size:14px;font-family:var(--body);background:#fff;width:150px}
+.lock input:focus{outline:2px solid var(--sign);outline-offset:1px;border-color:var(--sign)}
+.lockmsg{font-size:13px;font-family:var(--disp);letter-spacing:.02em}
+.lockmsg.err{color:#B23A48}
+.lockmsg.ok{color:#4A7A52}
+.locked-note{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--sign);border-radius:10px;padding:16px 18px;margin-top:14px;font-size:15px;color:var(--ink-soft)}
+.locked-note p{margin:0}
 .lead{color:var(--ink-soft);margin:2px 0 18px;max-width:64ch}
 
 /* ---- nøgletal ---- */
@@ -145,8 +154,19 @@ footer{margin-top:40px;padding:22px 0 34px;border-top:1px solid var(--line);colo
   </section>
 
   <section id="tabel">
-    <span class="skilt">Husstandsregistret</span>
+    <div class="tabelhead">
+      <span class="skilt">Husstandsregistret</span>
+      <div class="lock" id="lock">
+        <input id="pw" type="password" placeholder="Adgangskode …" aria-label="Adgangskode til husstandsregistret" autocomplete="off">
+        <button class="btn" id="unlock">Lås op</button>
+        <span class="lockmsg" id="lockmsg"></span>
+      </div>
+    </div>
     <h2>Alle husstande</h2>
+    <div id="locked-note" class="locked-note">
+      <p>Husstandsregistret med beboernes navne er beskyttet. Indtast adgangskoden ovenfor for at se det.</p>
+    </div>
+    <div id="registry" style="display:none">
     <div class="controls">
       <input id="q" type="search" placeholder="Søg navn eller adresse …" aria-label="Søg i husstande">
       <span id="chips"></span>
@@ -165,6 +185,7 @@ footer{margin-top:40px;padding:22px 0 34px;border-top:1px solid var(--line);colo
         <tbody id="rows"></tbody>
       </table>
       <div class="empty" id="empty" style="display:none">Ingen husstande matcher søgningen — prøv et andet navn eller husnummer.</div>
+    </div>
     </div>
   </section>
 
@@ -315,6 +336,7 @@ const FAELLESHUSE={2:"Hj. Møllevej 190",3:"Gl. Kirkevej 56",4:"Hj. Møllevej 12
 const H=RAW.map(r=>({bg:r[0],nr:r[1],vej:VEJ[r[0]],adresse:VEJ[r[0]]+" "+r[1],navne:r[2],antal:r[2].length}));
 const BGS=[1,2,3,4,5,6,7,8];
 const SIZECOL={1:'#B8956C',2:'#7CB8D4',3:'#6BAE4E',4:'#D4884B',5:'#2C3E50'};
+let unlocked=false;
 const SIGN='#1D4E89';
 
 /* ---------- statistik ---------- */
@@ -364,9 +386,13 @@ document.getElementById('groups').addEventListener('click',e=>{
   const adr=b.dataset.adr, h=H.find(x=>x.adresse===adr);
   const p=document.getElementById('picked');
   p.style.display='block';
-  p.innerHTML=`<strong>${h.adresse}</strong> · Bogruppe ${h.bg} · ${h.antal} ${h.antal===1?'person':'personer'}: ${h.navne.join(', ')}`;
-  state.q=adr; state.bg='alle'; document.getElementById('q').value=adr; syncChips(); renderTable();
-  document.getElementById('tabel').scrollIntoView({behavior:'smooth'});
+  if(unlocked){
+    p.innerHTML=`<strong>${h.adresse}</strong> · Bogruppe ${h.bg} · ${h.antal} ${h.antal===1?'person':'personer'}: ${h.navne.join(', ')}`;
+    state.q=adr; state.bg='alle'; document.getElementById('q').value=adr; syncChips(); renderTable();
+    document.getElementById('tabel').scrollIntoView({behavior:'smooth'});
+  } else {
+    p.innerHTML=`<strong>${h.adresse}</strong> · Bogruppe ${h.bg} · ${h.antal} ${h.antal===1?'person':'personer'} <span style="color:var(--ink-soft)">— lås husstandsregistret op for at se navnene</span>`;
+  }
 });
 
 const tooltip=document.getElementById('brick-tooltip');
@@ -491,6 +517,27 @@ document.getElementById('json').addEventListener('click',()=>{
     husstande:H};
   dl('aih-statistik-2025.json',JSON.stringify(data,null,2),'application/json');
 });
+
+/* ---------- adgangskode ---------- */
+const PW='aih2025';
+const pwInput=document.getElementById('pw');
+const lockMsg=document.getElementById('lockmsg');
+function unlock(){
+  if(pwInput.value===PW){
+    unlocked=true;
+    document.getElementById('registry').style.display='block';
+    document.getElementById('locked-note').style.display='none';
+    document.getElementById('lock').style.display='none';
+    renderTable();
+  } else {
+    lockMsg.textContent='Forkert kode';
+    lockMsg.className='lockmsg err';
+    pwInput.value='';
+    pwInput.focus();
+  }
+}
+document.getElementById('unlock').addEventListener('click',unlock);
+pwInput.addEventListener('keydown',e=>{if(e.key==='Enter')unlock();});
 
 
 </script>
